@@ -1,0 +1,481 @@
+const MENU_EXTRACT_PAGE = 'domharvest_extract_page';
+const MENU_EXTRACT_ELEMENT = 'domharvest_extract_element';
+const MENU_DOWNLOAD_PAGE = 'domharvest_download_page';
+const MENU_DOWNLOAD_ELEMENT = 'domharvest_download_element';
+
+const DEFAULT_OPTIONS = {
+  removeStyles: true,
+  removeSvg: true,
+  removeCanvas: true,
+  removeIframes: false,
+  keepFormValues: true,
+  minifyWhitespace: false,
+  preserveLinks: true,
+  removeHidden: false,
+  stripTrackingAttributes: true,
+  includeDomMetaComment: true,
+  stripClassesAndIds: false,
+  removeComments: true
+};
+
+chrome.runtime.onInstalled.addListener(async () => {
+  await chrome.contextMenus.removeAll();
+  chrome.contextMenus.create({ id: MENU_EXTRACT_PAGE, title: 'Extract Full Page DOM for AI', contexts: ['page', 'selection', 'editable', 'image', 'video', 'audio', 'link'] });
+  chrome.contextMenus.create({ id: MENU_EXTRACT_ELEMENT, title: 'Extract Element DOM for AI', contexts: ['page', 'selection', 'editable', 'image', 'video', 'audio', 'link'] });
+  chrome.contextMenus.create({ id: MENU_DOWNLOAD_PAGE, title: 'Extract & Download Full Page File', contexts: ['page', 'selection', 'editable', 'image', 'video', 'audio', 'link'] });
+  chrome.contextMenus.create({ id: MENU_DOWNLOAD_ELEMENT, title: 'Extract & Download Element File', contexts: ['page', 'selection', 'editable', 'image', 'video', 'audio', 'link'] });
+
+  const stored = await chrome.storage.local.get(['options', 'stats', 'selectedFormat', 'shortcutAction']);
+  if (!stored?.options) await chrome.storage.local.set({ options: DEFAULT_OPTIONS });
+  if (!stored?.stats) await chrome.storage.local.set({ stats: { copies: 0, downloads: 0 } });
+  if (!stored?.selectedFormat) await chrome.storage.local.set({ selectedFormat: 'html' });
+  if (!stored?.shortcutAction) await chrome.storage.local.set({ shortcutAction: 'download' });
+});
+
+chrome.commands.onCommand.addListener(async (command) => {
+  if (command !== 'extract-page') return;
+  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+  if (!tab?.id) return;
+
+  const options = await getSavedOptions();
+  const format = await getSavedFormat();
+  const shortcutAction = await getShortcutAction();
+  
+  // Set format in options
+  options.format = format;
+  
+  const result = await runExtraction(tab.id, { scope: 'page', options });
+  if (!result?.ok) {
+    await showCustomToast(tab.id, { title: 'DOM Harvest — Failed', message: result?.error || 'Extraction failed.', ok: false });
+    return;
+  }
+
+  let exported = buildExport(result, format);
+
+  // Apply Prompt wrapping for keyboard shortcuts
+  const { promptWrapperEnabled, selectedPromptPreset, customPromptText } = await chrome.storage.local.get([
+    'promptWrapperEnabled', 'selectedPromptPreset', 'customPromptText'
+  ]);
+  if (promptWrapperEnabled && format !== 'json') {
+    let template = '';
+    if (selectedPromptPreset === 'custom') {
+      template = customPromptText || '';
+    } else {
+      const PROMPT_TEMPLATES = {
+        raw: '',
+        summarize: 'Provide a concise summary of the key information in the following content:\n\n{CONTENT}',
+        extract_data: 'Extract all main lists, tables, key entities, and data structures from the following content as structured details:\n\n{CONTENT}'
+      };
+      template = PROMPT_TEMPLATES[selectedPromptPreset || 'raw'] || '';
+    }
+    if (template) {
+      if (template.includes('{CONTENT}')) {
+        exported.text = template.replaceAll('{CONTENT}', exported.text);
+      } else {
+        exported.text = template + '\n\n' + exported.text;
+      }
+    }
+  }
+
+  if (shortcutAction === 'copy') {
+    const copied = await tryCopyInPage(tab.id, exported.text, result, format);
+    if (copied) {
+      await incrementCounter('copies');
+      
+      // Update history list in background context too
+      await appendToLocalHistory(result.url, result.scope, format, exported.text);
+      return;
+    }
+  }
+
+  await downloadFile(exported.text, exported.filename, exported.mime);
+  await appendToLocalHistory(result.url, result.scope, format, exported.text);
+  
+  await showCustomToast(tab.id, {
+    title: 'DOM Harvest — Success',
+    message: `${format.toUpperCase()} file download started!`,
+    ok: true,
+    action: 'download',
+    stats: result.stats,
+    durationMs: result.durationMs
+  });
+  await incrementCounter('downloads');
+});
+
+chrome.contextMenus.onClicked.addListener(async (info, tab) => {
+  if (!tab?.id) return;
+  const options = await getSavedOptions();
+  const format = await getSavedFormat();
+  options.format = format;
+
+  if (info.menuItemId === MENU_EXTRACT_PAGE || info.menuItemId === MENU_EXTRACT_ELEMENT) {
+    const scope = info.menuItemId === MENU_EXTRACT_PAGE ? 'page' : 'element';
+    const result = await runExtraction(tab.id, { scope, options });
+    if (result?.ok) {
+      let exported = buildExport(result, format);
+
+      // Apply prompt wrapping if enabled
+      const { promptWrapperEnabled, selectedPromptPreset, customPromptText } = await chrome.storage.local.get([
+        'promptWrapperEnabled', 'selectedPromptPreset', 'customPromptText'
+      ]);
+      if (promptWrapperEnabled && format !== 'json') {
+        let template = '';
+        if (selectedPromptPreset === 'custom') {
+          template = customPromptText || '';
+        } else {
+          const PROMPT_TEMPLATES = {
+            raw: '',
+            summarize: 'Provide a concise summary of the key information in the following content:\n\n{CONTENT}',
+            extract_data: 'Extract all main lists, tables, key entities, and data structures from the following content as structured details:\n\n{CONTENT}'
+          };
+          template = PROMPT_TEMPLATES[selectedPromptPreset || 'raw'] || '';
+        }
+        if (template) {
+          if (template.includes('{CONTENT}')) {
+            exported.text = template.replaceAll('{CONTENT}', exported.text);
+          } else {
+            exported.text = template + '\n\n' + exported.text;
+          }
+        }
+      }
+
+      const copied = await tryCopyInPage(tab.id, exported.text, result, format);
+      if (copied) {
+        await incrementCounter('copies');
+        await appendToLocalHistory(result.url, scope, format, exported.text);
+      }
+    }
+    return;
+  }
+
+  if (info.menuItemId === MENU_DOWNLOAD_PAGE || info.menuItemId === MENU_DOWNLOAD_ELEMENT) {
+    const scope = info.menuItemId === MENU_DOWNLOAD_PAGE ? 'page' : 'element';
+    const result = await runExtraction(tab.id, { scope, options });
+    if (result?.ok) {
+      let exported = buildExport(result, format);
+
+      // Apply prompt wrapping if enabled
+      const { promptWrapperEnabled, selectedPromptPreset, customPromptText } = await chrome.storage.local.get([
+        'promptWrapperEnabled', 'selectedPromptPreset', 'customPromptText'
+      ]);
+      if (promptWrapperEnabled && format !== 'json') {
+        let template = '';
+        if (selectedPromptPreset === 'custom') {
+          template = customPromptText || '';
+        } else {
+          const PROMPT_TEMPLATES = {
+            raw: '',
+            summarize: 'Provide a concise summary of the key information in the following content:\n\n{CONTENT}',
+            extract_data: 'Extract all main lists, tables, key entities, and data structures from the following content as structured details:\n\n{CONTENT}'
+          };
+          template = PROMPT_TEMPLATES[selectedPromptPreset || 'raw'] || '';
+        }
+        if (template) {
+          if (template.includes('{CONTENT}')) {
+            exported.text = template.replaceAll('{CONTENT}', exported.text);
+          } else {
+            exported.text = template + '\n\n' + exported.text;
+          }
+        }
+      }
+
+      await downloadFile(exported.text, exported.filename, exported.mime);
+      await appendToLocalHistory(result.url, scope, format, exported.text);
+
+      await showCustomToast(tab.id, {
+        title: 'DOM Harvest — Success',
+        message: `${format.toUpperCase()} file download started!`,
+        ok: true,
+        action: 'download',
+        stats: result.stats,
+        durationMs: result.durationMs
+      });
+      await incrementCounter('downloads');
+    }
+  }
+});
+
+chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
+  if (message?.type === 'popup-extract') {
+    chrome.tabs.query({ active: true, currentWindow: true }).then(async ([tab]) => {
+      if (!tab?.id) return sendResponse({ ok: false, error: 'No active tab.' });
+      const result = await runExtraction(tab.id, message.payload);
+      sendResponse(result);
+    }).catch(error => sendResponse({ ok: false, error: error?.message || 'Failed to access active tab.' }));
+    return true;
+  }
+
+  if (message?.type === 'popup-toast') {
+    chrome.tabs.query({ active: true, currentWindow: true }).then(async ([tab]) => {
+      if (!tab?.id) return sendResponse({ ok: false, error: 'No active tab.' });
+      await showCustomToast(tab.id, message.payload);
+      sendResponse({ ok: true });
+    }).catch(error => sendResponse({ ok: false, error: error?.message || 'Failed to show toast.' }));
+    return true;
+  }
+
+  if (message?.type === 'popup-stats') {
+    chrome.storage.local.get('stats').then(({ stats }) => sendResponse({ ok: true, stats: stats || { copies: 0, downloads: 0 } }));
+    return true;
+  }
+
+  if (message?.type === 'visual-selected-extract') {
+    handleVisualSelectedExtract();
+    return true;
+  }
+});
+
+async function handleVisualSelectedExtract() {
+  try {
+    const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+    if (!tab?.id) return;
+    
+    const options = await getSavedOptions();
+    const format = await getSavedFormat();
+    options.format = format;
+
+    const result = await runExtraction(tab.id, { scope: 'element', options });
+    if (!result?.ok) {
+      await showCustomToast(tab.id, { title: 'DOM Harvest — Failed', message: result?.error || 'Extraction failed.', ok: false });
+      return;
+    }
+
+    let exported = buildExport(result, format);
+
+    // Apply Prompt wrapping if enabled
+    const { promptWrapperEnabled, selectedPromptPreset, customPromptText } = await chrome.storage.local.get([
+      'promptWrapperEnabled', 'selectedPromptPreset', 'customPromptText'
+    ]);
+    if (promptWrapperEnabled && format !== 'json') {
+      let template = '';
+      if (selectedPromptPreset === 'custom') {
+        template = customPromptText || '';
+      } else {
+        const PROMPT_TEMPLATES = {
+          raw: '',
+          summarize: 'Provide a concise summary of the key information in the following content:\n\n{CONTENT}',
+          extract_data: 'Extract all main lists, tables, key entities, and data structures from the following content as structured details:\n\n{CONTENT}'
+        };
+        template = PROMPT_TEMPLATES[selectedPromptPreset || 'raw'] || '';
+      }
+      if (template) {
+        if (template.includes('{CONTENT}')) {
+          exported.text = template.replaceAll('{CONTENT}', exported.text);
+        } else {
+          exported.text = template + '\n\n' + exported.text;
+        }
+      }
+    }
+
+    const shortcutAction = await getShortcutAction();
+    if (shortcutAction === 'copy') {
+      const copied = await tryCopyInPage(tab.id, exported.text, result, format);
+      if (copied) {
+        await incrementCounter('copies');
+        await appendToLocalHistory(result.url, 'element', format, exported.text);
+      }
+    } else {
+      await downloadFile(exported.text, exported.filename, exported.mime);
+      await appendToLocalHistory(result.url, 'element', format, exported.text);
+      
+      await showCustomToast(tab.id, {
+        title: 'DOM Harvest — Success',
+        message: `${format.toUpperCase()} file download started!`,
+        ok: true,
+        action: 'download',
+        stats: result.stats,
+        durationMs: result.durationMs
+      });
+      await incrementCounter('downloads');
+    }
+  } catch (err) {
+    // catch failures
+  }
+}
+
+async function appendToLocalHistory(url, scope, format, text) {
+  try {
+    const host = new URL(url).hostname || 'extract';
+    const { history } = await chrome.storage.local.get('history');
+    const list = history || [];
+    
+    const newItem = {
+      id: Date.now().toString(),
+      host,
+      scope,
+      format,
+      size: text.length,
+      text,
+      timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+    };
+
+    list.unshift(newItem);
+    if (list.length > 5) list.pop();
+
+    await chrome.storage.local.set({ history: list });
+  } catch (e) {
+    // skip
+  }
+}
+
+async function getSavedOptions() {
+  const stored = await chrome.storage.local.get('options');
+  return { ...DEFAULT_OPTIONS, ...(stored?.options || {}) };
+}
+
+async function getSavedFormat() {
+  const stored = await chrome.storage.local.get('selectedFormat');
+  return stored?.selectedFormat || 'html';
+}
+
+async function getShortcutAction() {
+  const stored = await chrome.storage.local.get('shortcutAction');
+  return stored?.shortcutAction || 'download';
+}
+
+async function incrementCounter(key) {
+  const { stats } = await chrome.storage.local.get('stats');
+  const next = { copies: 0, downloads: 0, ...(stats || {}) };
+  next[key] = (next[key] || 0) + 1;
+  await chrome.storage.local.set({ stats: next });
+}
+
+async function ensureExtractorReady(tabId) {
+  try {
+    const [{ result: ready }] = await chrome.scripting.executeScript({
+      target: { tabId },
+      func: () => Boolean(window.__DOM_HARVEST__?.extract)
+    });
+    if (ready) return true;
+  } catch {}
+
+  try {
+    await chrome.scripting.insertCSS({ target: { tabId }, files: ['inject.css'] }).catch(() => {});
+    await chrome.scripting.executeScript({ target: { tabId }, files: ['content.js'] });
+    const [{ result: readyAfter }] = await chrome.scripting.executeScript({
+      target: { tabId },
+      func: () => Boolean(window.__DOM_HARVEST__?.extract)
+    });
+    return Boolean(readyAfter);
+  } catch {
+    return false;
+  }
+}
+
+async function runExtraction(tabId, payload) {
+  try {
+    const ready = await ensureExtractorReady(tabId);
+    if (!ready) {
+      return { ok: false, error: 'Extractor could not be attached to this tab. Reload the page once and try again.' };
+    }
+
+    const [{ result }] = await chrome.scripting.executeScript({
+      target: { tabId },
+      func: async (request) => {
+        if (!window.__DOM_HARVEST__?.extract) return { ok: false, error: 'Extractor not available on this page.' };
+        return await window.__DOM_HARVEST__.extract(request);
+      },
+      args: [payload]
+    });
+    return result || { ok: false, error: 'Unknown extraction error.' };
+  } catch (error) {
+    const message = error?.message || 'Failed to run extraction.';
+    if (message.includes('Cannot access') || message.includes('chrome://') || message.includes('edge://') || message.includes('about:') || message.includes('Missing host permission')) {
+      return { ok: false, error: 'This page is protected by the browser. Open a normal website tab and try again.' };
+    }
+    return { ok: false, error: message };
+  }
+}
+
+function htmlToText(html) {
+  return String(html)
+    .replace(/<style[\s\S]*?<\/style>/gi, ' ')
+    .replace(/<script[\s\S]*?<\/script>/gi, ' ')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/&nbsp;/g, ' ')
+    .replace(/&amp;/g, '&')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function buildExport(result, format) {
+  const base = result.filename.replace(/\.[^.]+$/, '');
+  if (format === 'txt') {
+    return { text: htmlToText(result.html), filename: `${base}.txt`, mime: 'text/plain;charset=utf-8' };
+  }
+  if (format === 'json') {
+    return {
+      text: JSON.stringify({
+        url: result.url,
+        title: result.title,
+        scope: result.scope,
+        extractedAt: new Date().toISOString(),
+        summary: result.summary,
+        stats: result.stats,
+        html: result.html
+      }, null, 2),
+      filename: `${base}.json`,
+      mime: 'application/json;charset=utf-8'
+    };
+  }
+  if (format === 'md') {
+    return { text: result.html, filename: `${base}.md`, mime: 'text/markdown;charset=utf-8' };
+  }
+  return { text: result.html, filename: `${base}.html`, mime: 'text/html;charset=utf-8' };
+}
+
+async function tryCopyInPage(tabId, text, result, format) {
+  try {
+    const [{ result: copied }] = await chrome.scripting.executeScript({
+      target: { tabId },
+      func: async (payload) => {
+        if (!window.__DOM_HARVEST__?.copyText || !window.__DOM_HARVEST__?.showExtractionToast) return false;
+        try {
+          await window.__DOM_HARVEST__.copyText(payload.text);
+          window.__DOM_HARVEST__.showExtractionToast({
+            title: 'DOM Harvest — Success',
+            message: `${payload.format.toUpperCase()} copied to clipboard!`,
+            ok: true,
+            action: 'copy',
+            stats: payload.stats,
+            durationMs: payload.durationMs
+          });
+          return true;
+        } catch (error) {
+          window.__DOM_HARVEST__.showExtractionToast({
+            title: 'DOM Harvest — Copy failed',
+            message: error?.message || 'Copy failed. File download started instead.',
+            ok: false,
+            action: 'copy',
+            stats: payload.stats,
+            durationMs: payload.durationMs
+          });
+          return false;
+        }
+      },
+      args: [{ text, format, stats: result.stats, durationMs: result.durationMs }]
+    });
+    return Boolean(copied);
+  } catch {
+    return false;
+  }
+}
+
+async function showCustomToast(tabId, payload) {
+  try {
+    await chrome.scripting.executeScript({
+      target: { tabId },
+      func: (message) => { window.__DOM_HARVEST__?.showExtractionToast?.(message); },
+      args: [payload]
+    });
+  } catch {
+    // Best-effort only.
+  }
+}
+
+async function downloadFile(text, filename, mime) {
+  const url = `data:${mime},` + encodeURIComponent(text);
+  await chrome.downloads.download({ url, filename, saveAs: true });
+}

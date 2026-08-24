@@ -1,0 +1,135 @@
+/* Premium in-page toast styling with Cyan/Teal glass gradients */
+.dom-harvest-toast {
+  position: fixed !important;
+  top: 20px !important;
+  right: 20px !important;
+  width: min(340px, calc(100vw - 40px)) !important;
+  z-index: 2147483647 !important;
+  border-radius: 16px !important;
+  color: #ffffff !important;
+  padding: 16px 16px 14px !important;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5) !important;
+  font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif !important;
+  line-height: 1.45 !important;
+  cursor: pointer !important;
+  backdrop-filter: blur(16px) !important;
+  -webkit-backdrop-filter: blur(16px) !important;
+  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1) !important;
+}
+
+.dom-harvest-toast.success {
+  background: linear-gradient(135deg, rgba(0, 180, 216, 0.92) 0%, rgba(9, 28, 59, 0.95) 100%) !important;
+  border: 1px solid rgba(0, 229, 255, 0.3) !important;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5), 0 0 20px rgba(0, 229, 255, 0.25) !important;
+}
+
+.dom-harvest-toast.error {
+  background: linear-gradient(135deg, rgba(225, 29, 72, 0.92) 0%, rgba(9, 28, 59, 0.95) 100%) !important;
+  border: 1px solid rgba(244, 63, 94, 0.3) !important;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5), 0 0 20px rgba(225, 29, 72, 0.2) !important;
+}
+
+.dom-harvest-toast .dh-head,
+.dom-harvest-toast .dh-title-wrap,
+.dom-harvest-toast .dh-title,
+.dom-harvest-toast .dh-message,
+.dom-harvest-toast .dh-stats,
+.dom-harvest-toast .dh-dismiss,
+.dom-harvest-toast .dh-line,
+.dom-harvest-toast .dh-icon,
+.dom-harvest-toast span,
+.dom-harvest-toast button,
+.dom-harvest-toast div {
+  all: unset;
+  font-family: inherit !important;
+  color: inherit !important;
+  box-sizing: border-box !important;
+}
+
+.dom-harvest-toast .dh-head {
+  display: block !important;
+}
+
+.dom-harvest-toast .dh-title-wrap {
+  display: flex !important;
+  align-items: center !important;
+  gap: 10px !important;
+}
+
+.dom-harvest-toast .dh-icon {
+  width: 20px !important;
+  height: 20px !important;
+  border-radius: 6px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  font-size: 13px !important;
+  font-weight: 800 !important;
+  background: rgba(255, 255, 255, 0.15) !important;
+  border: 1px solid rgba(255, 255, 255, 0.08) !important;
+  color: #00e5ff !important;
+  flex: 0 0 auto !important;
+}
+
+.dom-harvest-toast .dh-title {
+  display: inline-block !important;
+  font-size: 15px !important;
+  font-weight: 800;
+  letter-spacing: -0.01em !important;
+}
+
+.dom-harvest-toast .dh-line {
+  display: block !important;
+  height: 1px !important;
+  margin: 10px 0 10px !important;
+  background: rgba(255, 255, 255, 0.12) !important;
+}
+
+.dom-harvest-toast .dh-message {
+  display: block !important;
+  font-size: 13px !important;
+  font-weight: 600 !important;
+  margin-bottom: 8px !important;
+  color: rgba(255, 255, 255, 0.95) !important;
+}
+
+.dom-harvest-toast .dh-stats {
+  display: flex !important;
+  gap: 8px !important;
+  flex-wrap: wrap !important;
+  opacity: 0.9 !important;
+  font-size: 11px !important;
+  font-weight: 600 !important;
+}
+
+.dom-harvest-toast .dh-stats span {
+  background: rgba(0, 0, 0, 0.25) !important;
+  padding: 3px 8px !important;
+  border-radius: 6px !important;
+  border: 1px solid rgba(255, 255, 255, 0.04) !important;
+  display: inline-flex !important;
+  align-items: center !important;
+}
+
+.dom-harvest-toast .dh-dismiss {
+  display: block !important;
+  margin-left: auto !important;
+  margin-top: 8px !important;
+  font-size: 10.5px !important;
+  opacity: 0.65 !important;
+  text-align: right !important;
+}
+
+.dom-harvest-toast:hover {
+  transform: translateY(-2px) scale(1.01) !important;
+  box-shadow: 0 25px 60px rgba(0, 0, 0, 0.6), 0 0 25px rgba(0, 229, 255, 0.3) !important;
+}
+
+/* Visual element selector highlighting with Cyan neon glow */
+.__dom_harvest_highlighted {
+  outline: 3px solid #00e5ff !important;
+  outline-offset: -2px !important;
+  box-shadow: 0 0 20px rgba(0, 229, 255, 0.55) !important;
+  background-color: rgba(0, 229, 255, 0.08) !important;
+  transition: outline 0.08s ease-out, background-color 0.08s ease-out !important;
+}

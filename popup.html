@@ -1,0 +1,332 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DOM Harvest V4 Pro</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <main class="app-shell">
+    
+    <!-- Top label header -->
+    <div class="top-bar-label">
+      <span>DOM HARVEST PRO</span>
+      <span>AI DOM extraction control</span>
+    </div>
+
+    <!-- Zak Uploader Pro Style Header -->
+    <header class="brand-header">
+      <img src="icons/icon48.png" alt="DOM Harvest logo" class="brand-avatar-img">
+      <div class="brand-info">
+        <div class="title-row">
+          <h1>AI Harvest Center</h1>
+          <span class="pro-badge">PRO</span>
+        </div>
+        <p class="sub">Extract cleaned DOM or Markdown for AI models.</p>
+      </div>
+    </header>
+
+    <!-- Sub-header active site details -->
+    <div class="active-site-info">
+      <span class="site-dot"></span>
+      Target website &mdash; <span id="activeSite">Current tab</span>
+    </div>
+
+    <!-- High-Contrast Metrics Panel (Always Visible) -->
+    <section class="metrics-grid">
+      <div class="metric-card">
+        <div class="val" id="tokenCount">0</div>
+        <div class="lbl">TOKENS ESTIMATED</div>
+      </div>
+      <div class="metric-card">
+        <div class="val text-emerald" id="charCount">0 B</div>
+        <div class="lbl">OPTIMIZED SIZE</div>
+      </div>
+      <div class="metric-card">
+        <div class="val text-orange" id="reductionRatio">0%</div>
+        <div class="lbl">REDUCTION RATE</div>
+      </div>
+    </section>
+
+    <!-- MAIN DASHBOARD CONTENT (Unified, Simple Layout) -->
+    <section class="card workflow-card">
+      <div class="workflow-header">
+        <span class="workflow-title">WORKFLOW SETUP</span>
+        <span class="workflow-step">Step 1 of 1</span>
+      </div>
+
+      <!-- Step 1: Format selection -->
+      <div class="step-item">
+        <div class="step-num">01</div>
+        <div class="step-content">
+          <div class="step-title">Choose output format</div>
+          <div class="format-grid">
+            <label class="format-card active" data-format-card="html">
+              <input type="radio" name="format" value="html" checked>
+              <span class="format-title">HTML</span>
+              <span class="format-desc">Original DOM</span>
+            </label>
+            <label class="format-card" data-format-card="md">
+              <input type="radio" name="format" value="md">
+              <span class="format-title">MD</span>
+              <span class="format-desc">AI markdown</span>
+            </label>
+            <label class="format-card" data-format-card="txt">
+              <input type="radio" name="format" value="txt">
+              <span class="format-title">TXT</span>
+              <span class="format-desc">Plain text</span>
+            </label>
+            <label class="format-card" data-format-card="json">
+              <input type="radio" name="format" value="json">
+              <span class="format-title">JSON</span>
+              <span class="format-desc">Data schema</span>
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <!-- Step 2: Scope selection -->
+      <div class="step-item">
+        <div class="step-num">02</div>
+        <div class="step-content">
+          <div class="step-title">Select extraction scope</div>
+          <div class="scope-grid">
+            <label class="scope-card active" data-scope-card="page">
+              <input type="radio" name="scope" value="page" checked>
+              <span class="scope-icon">◫</span>
+              <span class="scope-title">Full Page</span>
+              <span class="scope-desc">Complete document</span>
+            </label>
+            <label class="scope-card" data-scope-card="article">
+              <input type="radio" name="scope" value="article">
+              <span class="scope-icon">📄</span>
+              <span class="scope-title">Article Mode</span>
+              <span class="scope-desc">Filter main body</span>
+            </label>
+            <label class="scope-card" data-scope-card="element">
+              <input type="radio" name="scope" value="element">
+              <span class="scope-icon">⌖</span>
+              <span class="scope-title">Visual Area</span>
+              <span class="scope-desc">Targeted element</span>
+            </label>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- COLLAPSIBLE ADVANCED SETTINGS (Keeps UI Simple and Clean) -->
+    <details class="advanced-details">
+      <summary class="advanced-summary">
+        <span>⚙ Advanced Options (AI Optimizers)</span>
+      </summary>
+      <div class="advanced-content">
+        <!-- Preset Cleaners -->
+        <div class="preset-section">
+          <div class="advanced-sub-title">Cleanup Profile Presets</div>
+          <div class="preset-row">
+            <button class="preset-chip active" type="button" data-preset="balanced">Balanced</button>
+            <button class="preset-chip" type="button" data-preset="aggressive">Aggressive</button>
+            <button class="preset-chip" type="button" data-preset="preserve">Preserve</button>
+          </div>
+        </div>
+
+        <div class="divider-line"></div>
+
+        <!-- Fine-tuned toggles -->
+        <div class="advanced-sub-title">Fine-Tuned Optimization Checks</div>
+        <div class="toggle-grid">
+          <label class="toggle-row">
+            <div>
+              <div class="toggle-label">Remove styles</div>
+              <div class="toggle-help">Drop styles & sheets</div>
+            </div>
+            <span class="switch"><input type="checkbox" id="removeStyles" checked><span class="slider"></span></span>
+          </label>
+
+          <label class="toggle-row">
+            <div>
+              <div class="toggle-label">Remove SVG</div>
+              <div class="toggle-help">Drop heavy vector codes</div>
+            </div>
+            <span class="switch"><input type="checkbox" id="removeSvg" checked><span class="slider"></span></span>
+          </label>
+
+          <label class="toggle-row">
+            <div>
+              <div class="toggle-label">Remove canvas</div>
+              <div class="toggle-help">Ignore graphics frames</div>
+            </div>
+            <span class="switch"><input type="checkbox" id="removeCanvas" checked><span class="slider"></span></span>
+          </label>
+
+          <label class="toggle-row">
+            <div>
+              <div class="toggle-label">Remove iframes</div>
+              <div class="toggle-help">Skip embedded frames</div>
+            </div>
+            <span class="switch"><input type="checkbox" id="removeIframes"><span class="slider"></span></span>
+          </label>
+
+          <label class="toggle-row">
+            <div>
+              <div class="toggle-label">Remove hidden</div>
+              <div class="toggle-help">Skip invisible tags</div>
+            </div>
+            <span class="switch"><input type="checkbox" id="removeHidden"><span class="slider"></span></span>
+          </label>
+
+          <label class="toggle-row">
+            <div>
+              <div class="toggle-label">Strip tracking attrs</div>
+              <div class="toggle-help">Cuts off tracking elements</div>
+            </div>
+            <span class="switch"><input type="checkbox" id="stripTrackingAttributes" checked><span class="slider"></span></span>
+          </label>
+
+          <label class="toggle-row">
+            <div>
+              <div class="toggle-label">Keep form values</div>
+              <div class="toggle-help">Preserve current inputs</div>
+            </div>
+            <span class="switch"><input type="checkbox" id="keepFormValues" checked><span class="slider"></span></span>
+          </label>
+
+          <label class="toggle-row">
+            <div>
+              <div class="toggle-label">Minify whitespace</div>
+              <div class="toggle-help">Strip empty lines and spaces</div>
+            </div>
+            <span class="switch"><input type="checkbox" id="minifyWhitespace"><span class="slider"></span></span>
+          </label>
+
+          <label class="toggle-row">
+            <div>
+              <div class="toggle-label">Preserve links</div>
+              <div class="toggle-help">Keep href/src links</div>
+            </div>
+            <span class="switch"><input type="checkbox" id="preserveLinks" checked><span class="slider"></span></span>
+          </label>
+
+          <label class="toggle-row">
+            <div>
+              <div class="toggle-label">Add metadata</div>
+              <div class="toggle-help">Include stats headers</div>
+            </div>
+            <span class="switch"><input type="checkbox" id="includeDomMetaComment" checked><span class="slider"></span></span>
+          </label>
+
+          <label class="toggle-row highlight">
+            <div>
+              <div class="toggle-label">Strip classes & IDs</div>
+              <div class="toggle-help">Remove class/id attributes</div>
+            </div>
+            <span class="switch"><input type="checkbox" id="stripClassesAndIds"><span class="slider"></span></span>
+          </label>
+
+          <label class="toggle-row highlight">
+            <div>
+              <div class="toggle-label">Remove comments</div>
+              <div class="toggle-help">Strip HTML comment codes</div>
+            </div>
+            <span class="switch"><input type="checkbox" id="removeComments" checked><span class="slider"></span></span>
+          </label>
+        </div>
+
+        <div class="divider-line"></div>
+
+        <!-- AI wrapper details -->
+        <div class="advanced-sub-title">AI Prompt Wrapper Configuration</div>
+        <label class="toggle-row prompt-enable">
+          <div>
+            <div class="toggle-label">Enable prompt wrapper</div>
+            <div class="toggle-help">Wrap DOM in instructions on copy/save</div>
+          </div>
+          <span class="switch"><input type="checkbox" id="promptWrapperEnabled"><span class="slider"></span></span>
+        </label>
+
+        <div class="prompt-builder-panel" id="promptBuilderPanel">
+          <div class="form-group">
+            <label for="promptTemplateSelect" class="form-label">Template Preset</label>
+            <select id="promptTemplateSelect" class="form-select">
+              <option value="raw">Raw Extract (no prompt wrapper)</option>
+              <option value="summarize">Summarize Content</option>
+              <option value="extract_data">Extract Key Data Points</option>
+              <option value="custom">Custom Template...</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="promptTextarea" class="form-label">Prompt Editor</label>
+            <div class="textarea-container">
+              <textarea id="promptTextarea" class="form-textarea" placeholder="Enter prompt instructions. Use {CONTENT} where the DOM text goes."></textarea>
+            </div>
+            <span class="micro-copy font-italic">{CONTENT} represents the DOM text.</span>
+          </div>
+        </div>
+      </div>
+    </details>
+
+    <!-- Primary Action Buttons (Cyan primary, gold secondary, and Visual Selector) -->
+    <section class="action-panel">
+      <button id="copyBtn" class="primary-btn-cyan" type="button">
+        <span>↗ Extract & Copy</span>
+      </button>
+      <div class="secondary-actions-row">
+        <button id="downloadBtn" class="secondary-btn-gold" type="button">
+          <span>✧ Extract & Save</span>
+        </button>
+        <button id="visualSelectBtn" class="secondary-btn-gold" type="button">
+          <span>🎯 Visual Selector</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- Shortcut behavior indicator -->
+    <section class="shortcut-mode-banner">
+      <span>Shortcut action (Ctrl + Shift + E) &mdash; </span>
+      <span class="shortcut-action-indicator" id="shortcutModeLabel">Download file</span>
+    </section>
+    
+    <div class="shortcut-mode-row">
+      <label class="mini-option active" data-shortcut-card="download">
+        <input type="radio" name="shortcutAction" value="download" checked>
+        <span>Download file</span>
+      </label>
+      <label class="mini-option" data-shortcut-card="copy">
+        <input type="radio" name="shortcutAction" value="copy">
+        <span>Copy result</span>
+      </label>
+    </div>
+
+    <!-- Info / Safe Mode Warn Card -->
+    <section class="card warning-info-box">
+      <span class="warning-title">Safe mode:</span>
+      <span class="warning-text">Browser-protected pages (like chrome://) are blocked by Chrome security.</span>
+    </section>
+
+    <!-- Activity history listing (Simple at bottom) -->
+    <section class="card workflow-card">
+      <div class="workflow-header">
+        <span class="workflow-title">RECENT EXTRACTIONS HISTORY</span>
+        <span class="workflow-step" id="historyCount">Local view (copies: <span id="copyCount">0</span> | downloads: <span id="downloadCount">0</span>)</span>
+      </div>
+      <div class="history-list" id="historyList">
+        <p class="micro-copy text-center py-2">No recent extractions in history.</p>
+      </div>
+      <div class="actions mt-2 text-center">
+        <button id="resetBtn" class="ghost-btn" type="button">Reset All Settings</button>
+      </div>
+    </section>
+
+    <!-- System Console status (Clean display) -->
+    <section class="status-console-card">
+      <div class="console-title">CONSOLE STATUS LOG</div>
+      <p id="status" class="status">System idle. Ready to extract DOM.</p>
+    </section>
+
+  </main>
+  
+  <script src="popup.js"></script>
+</body>
+</html>
