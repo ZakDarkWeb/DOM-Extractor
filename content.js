@@ -1,9 +1,15 @@
 (() => {
-  if (window.__DOM_HARVEST__ && !window.__DOM_HARVEST__._isV4) {
-    // Override previous version
+  // Always re-register if already loaded as V4 — this ensures content.js
+  // re-injected via chrome.scripting.executeScript properly resets state
+  // (lastRightClickedElement, listeners, etc.) without stale closures.
+  if (window.__DOM_HARVEST__?._isV4) {
+    // Previous V4 already running — just update the reference below
+    // Do NOT return early: allow re-initialization to refresh listeners
+    window.__DOM_HARVEST__ = null;
+  } else if (window.__DOM_HARVEST__) {
+    // Override old version
     window.__DOM_HARVEST__ = null;
   }
-  if (window.__DOM_HARVEST__) return;
 
   let lastRightClickedElement = null;
   let lastHoveredElement = null;

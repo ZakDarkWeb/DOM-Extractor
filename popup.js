@@ -72,6 +72,8 @@ const PROMPT_TEMPLATES = {
 };
 
 let estimateDebounceTimer = null;
+let lastExportedText = null;   // stores full text from last successful extraction
+let lastEstimateKey = '';      // cache key to avoid redundant estimations
 
 async function loadState() {
   const { 
@@ -326,8 +328,16 @@ async function copyToClipboard(text) {
 }
 
 async function downloadFile(text, filename, mime) {
-  const url = `data:${mime},` + encodeURIComponent(text);
-  await chrome.downloads.download({ url, filename, saveAs: true });
+  // Use Blob URL — data: URLs have ~2MB browser limit causing blank downloads for large DOMs
+  const blob = new Blob([text], { type: mime });
+  const url = URL.createObjectURL(blob);
+  try {
+    await chrome.downloads.download({ url, filename, saveAs: true });
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+  } catch (err) {
+    URL.revokeObjectURL(url);
+    throw err;
+  }
 }
 
 async function showPageToast(payload) {
@@ -355,11 +365,39 @@ async function loadActiveSite() {
   }
 }
 
-function setBusy(isBusy) {
+// activeBtn: which button triggered the action (for spinner targeting)
+function setBusy(isBusy, activeBtn = null) {
   for (const id of ['copyBtn', 'downloadBtn', 'visualSelectBtn']) {
     const button = document.getElementById(id);
-    if (button) button.disabled = isBusy;
+    if (!button) continue;
+    button.disabled = isBusy;
+    // Only show spinner on the active button
+    if (id === activeBtn) {
+      button.classList.toggle('loading', isBusy);
+    } else {
+      button.classList.remove('loading');
+    }
   }
+}
+
+function showPreview(text) {
+  const section = document.getElementById('previewSection');
+  const content = document.getElementById('previewContent');
+  const meta = document.getElementById('previewMeta');
+  if (!section || !content) return;
+
+  // Display first 6000 chars for performance, rest truncated
+  const MAX = 6000;
+  const displayText = text.length > MAX
+    ? text.slice(0, MAX) + '\n\n... [preview truncated — use Copy All for full content]'
+    : text;
+
+  content.textContent = displayText;
+  const lines = text.split('\n').length;
+  meta.textContent = `${formatNumber(text.length)} chars · ${formatNumber(lines)} lines`;
+  section.style.display = '';
+  // Scroll to preview smoothly
+  section.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 }
 
 async function incrementLocalCounter(key) {
@@ -398,6 +436,10 @@ function triggerEstimateUpdate() {
   estimateDebounceTimer = setTimeout(runEstimate, 180);
 }
 
+function getEstimateKey() {
+  return `${getSelectedFormat()}|${getSelectedScope()}|${JSON.stringify(getOptions())}`;
+}
+
 async function runEstimate() {
   try {
     const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
@@ -408,22 +450,22 @@ async function runEstimate() {
       return;
     }
 
+    // Skip if nothing changed since last estimate (saves CPU + avoids redundant extraction)
+    const currentKey = getEstimateKey();
+    if (currentKey === lastEstimateKey) return;
+    lastEstimateKey = currentKey;
+
     const format = getSelectedFormat();
-    document.getElementById('quickFormatBadge').textContent = format.toUpperCase();
 
     const response = await chrome.runtime.sendMessage(getPayload());
     if (response && response.ok) {
       const exported = buildExport(response, format);
-      
-      // Apply template wrapping if enabled
       let finalContentText = exported.text;
       if (format !== 'json') {
         finalContentText = applyPromptWrapper(finalContentText);
       }
-      
       const charSize = finalContentText.length;
       const tokensCount = Math.round(charSize / 4.0);
-
       document.getElementById('tokenCount').textContent = formatNumber(tokensCount);
       document.getElementById('charCount').textContent = formatBytes(charSize);
       document.getElementById('reductionRatio').textContent = `${response.stats.reduction}%`;
@@ -450,7 +492,7 @@ async function saveToHistory(host, scope, format, size, text) {
     };
 
     list.unshift(newItem);
-    if (list.length > 5) list.pop();
+    if (list.length > 10) list.pop();
 
     await chrome.storage.local.set({ history: list });
     renderHistory(list);
@@ -531,7 +573,8 @@ async function run(mode, forcedScope = null) {
   const options = getOptions();
   if (forcedScope) setScope(forcedScope);
   await saveState({ options });
-  setBusy(true);
+  const activeBtn = mode === 'copy' ? 'copyBtn' : 'downloadBtn';
+  setBusy(true, activeBtn);
   setStatus('Extracting page content...', 'neutral');
 
   try {
@@ -541,10 +584,14 @@ async function run(mode, forcedScope = null) {
     const selectedFormat = getSelectedFormat();
     let exported = buildExport(result, selectedFormat);
 
-    // Apply template prompt wrapper for standard text structures
+    // Apply template prompt wrapper
     if (selectedFormat !== 'json') {
       exported.text = applyPromptWrapper(exported.text);
     }
+
+    // Store for preview copy
+    lastExportedText = exported.text;
+    showPreview(exported.text);
 
     const host = new URL(result.url).hostname || 'extract';
     const statsLine = `${formatBytes(exported.text.length)} · ${result.stats.reduction}% smaller · ${result.durationMs}ms`;
@@ -553,34 +600,22 @@ async function run(mode, forcedScope = null) {
       await copyToClipboard(exported.text);
       await incrementLocalCounter('copies');
       await refreshCounters();
-      
-      // Save item to history
       await saveToHistory(host, result.scope, selectedFormat, exported.text.length, exported.text);
-
       await showPageToast({
         title: 'DOM Harvest — Success',
         message: `${selectedFormat.toUpperCase()} copied to clipboard!`,
-        ok: true,
-        action: 'copy',
-        stats: result.stats,
-        durationMs: result.durationMs
+        ok: true, action: 'copy', stats: result.stats, durationMs: result.durationMs
       });
       setStatus(`Copied successfully. ${statsLine}`, 'success');
     } else {
       await downloadFile(exported.text, exported.filename, exported.mime);
       await incrementLocalCounter('downloads');
       await refreshCounters();
-
-      // Save item to history
       await saveToHistory(host, result.scope, selectedFormat, exported.text.length, exported.text);
-
       await showPageToast({
         title: 'DOM Harvest — Success',
         message: `${selectedFormat.toUpperCase()} file download started!`,
-        ok: true,
-        action: 'download',
-        stats: result.stats,
-        durationMs: result.durationMs
+        ok: true, action: 'download', stats: result.stats, durationMs: result.durationMs
       });
       setStatus(`Download started for ${selectedFormat.toUpperCase()}. ${statsLine}`, 'success');
     }
@@ -698,6 +733,33 @@ document.getElementById('visualSelectBtn').addEventListener('click', async () =>
 document.getElementById('copyBtn').addEventListener('click', () => run('copy'));
 document.getElementById('downloadBtn').addEventListener('click', () => run('download'));
 document.getElementById('resetBtn').addEventListener('click', resetDefaults);
+
+// Preview panel buttons
+document.getElementById('copyPreviewBtn').addEventListener('click', async () => {
+  if (!lastExportedText) {
+    setStatus('No content to copy. Run an extraction first.', 'error');
+    return;
+  }
+  try {
+    await copyToClipboard(lastExportedText);
+    setStatus(`Preview content copied! (${formatBytes(lastExportedText.length)})`, 'success');
+  } catch {
+    setStatus('Copy failed. Try the Extract & Copy button instead.', 'error');
+  }
+});
+
+document.getElementById('closePreviewBtn').addEventListener('click', () => {
+  document.getElementById('previewSection').style.display = 'none';
+});
+
+// Clear history button
+document.getElementById('clearHistoryBtn').addEventListener('click', async () => {
+  await chrome.storage.local.set({ history: [] });
+  lastExportedText = null;
+  document.getElementById('previewSection').style.display = 'none';
+  renderHistory([]);
+  setStatus('Extraction history cleared.', 'neutral');
+});
 
 document.querySelectorAll('.preset-chip').forEach((button) => {
   button.addEventListener('click', () => applyPreset(button.dataset.preset));

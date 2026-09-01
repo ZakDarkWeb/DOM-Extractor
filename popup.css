@@ -76,6 +76,15 @@ body { padding: 12px; }
   box-shadow: 0 0 16px rgba(0, 229, 255, 0.4);
   flex-shrink: 0;
 }
+.brand-avatar-img {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  box-shadow: 0 0 16px rgba(0, 229, 255, 0.35);
+  border: 1px solid rgba(0, 229, 255, 0.4);
+  flex-shrink: 0;
+  object-fit: cover;
+}
 .brand-info {
   flex: 1;
   min-width: 0;
@@ -690,3 +699,167 @@ button:disabled { opacity: 0.35; cursor: not-allowed; transform: none !important
 .advanced-details .toggle-grid {
   margin-top: 4px;
 }
+
+/* =============================================
+   LOADING SPINNER ANIMATION
+   ============================================= */
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+.btn-spinner {
+  display: none;
+  width: 14px;
+  height: 14px;
+  border: 2px solid rgba(3, 14, 28, 0.3);
+  border-top-color: #030e1c;
+  border-radius: 50%;
+  animation: spin 0.65s linear infinite;
+  flex-shrink: 0;
+}
+
+.btn-spinner-gold {
+  border-color: rgba(251, 191, 36, 0.25);
+  border-top-color: var(--gold);
+}
+
+/* Button loading state */
+.primary-btn-cyan.loading .btn-spinner,
+.secondary-btn-gold.loading .btn-spinner {
+  display: inline-block;
+}
+.primary-btn-cyan.loading .btn-label {
+  opacity: 0.55;
+}
+.secondary-btn-gold.loading .btn-label {
+  opacity: 0.5;
+}
+
+/* =============================================
+   DOM CONTENT PREVIEW PANEL
+   ============================================= */
+.preview-panel {
+  background: rgba(6, 12, 24, 0.95);
+  border: 1px solid rgba(0, 229, 255, 0.25);
+  border-radius: 14px;
+  overflow: hidden;
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(0, 229, 255, 0.05);
+  animation: detailsFadeIn 0.2s ease-out;
+}
+
+.preview-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 12px;
+  background: rgba(0, 229, 255, 0.04);
+  border-bottom: 1px solid rgba(0, 229, 255, 0.12);
+}
+
+.preview-title-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 1;
+}
+
+.preview-pulse {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--emerald);
+  box-shadow: 0 0 8px var(--emerald);
+  animation: pulse-cyan 2s infinite;
+  flex-shrink: 0;
+}
+
+.preview-label {
+  font-family: 'Outfit', sans-serif;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  color: var(--cyan);
+  text-transform: uppercase;
+}
+
+.preview-meta {
+  font-size: 9.5px;
+  color: var(--muted);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.preview-btns {
+  display: flex;
+  gap: 5px;
+}
+
+.preview-action-btn {
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 6px;
+  color: var(--text-muted);
+  font-family: inherit;
+  font-size: 10px;
+  font-weight: 600;
+  padding: 3px 8px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  white-space: nowrap;
+}
+
+.preview-copy:hover {
+  background: rgba(0, 229, 255, 0.12);
+  border-color: rgba(0, 229, 255, 0.4);
+  color: var(--cyan);
+}
+
+.preview-close:hover {
+  background: rgba(244, 63, 94, 0.12);
+  border-color: rgba(244, 63, 94, 0.4);
+  color: #f43f5e;
+}
+
+.preview-content {
+  max-height: 185px;
+  overflow-y: auto;
+  margin: 0;
+  padding: 10px 13px;
+  font-family: 'Cascadia Code', 'JetBrains Mono', 'Fira Code', Consolas, 'Courier New', monospace;
+  font-size: 9.5px;
+  line-height: 1.65;
+  color: #7dd3a8;
+  background: transparent;
+  white-space: pre-wrap;
+  word-break: break-all;
+  tab-size: 2;
+}
+
+.preview-content::-webkit-scrollbar { width: 4px; }
+.preview-content::-webkit-scrollbar-track { background: transparent; }
+.preview-content::-webkit-scrollbar-thumb { background: rgba(0, 229, 255, 0.18); border-radius: 2px; }
+.preview-content::-webkit-scrollbar-thumb:hover { background: rgba(0, 229, 255, 0.35); }
+
+/* =============================================
+   HISTORY HEADER LAYOUT
+   ============================================= */
+.history-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ghost-btn-danger {
+  color: rgba(244, 63, 94, 0.75);
+  border-color: rgba(244, 63, 94, 0.2);
+  font-size: 9.5px;
+  padding: 2px 7px;
+}
+
+.ghost-btn-danger:hover {
+  background: rgba(244, 63, 94, 0.1) !important;
+  border-color: rgba(244, 63, 94, 0.4) !important;
+  color: #f43f5e !important;
+}
+

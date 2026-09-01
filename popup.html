@@ -8,14 +8,14 @@
 </head>
 <body>
   <main class="app-shell">
-    
+
     <!-- Top label header -->
     <div class="top-bar-label">
       <span>DOM HARVEST PRO</span>
       <span>AI DOM extraction control</span>
     </div>
 
-    <!-- Zak Uploader Pro Style Header -->
+    <!-- Brand Header -->
     <header class="brand-header">
       <img src="icons/icon48.png" alt="DOM Harvest logo" class="brand-avatar-img">
       <div class="brand-info">
@@ -27,36 +27,36 @@
       </div>
     </header>
 
-    <!-- Sub-header active site details -->
+    <!-- Sub-header active site -->
     <div class="active-site-info">
       <span class="site-dot"></span>
       Target website &mdash; <span id="activeSite">Current tab</span>
     </div>
 
-    <!-- High-Contrast Metrics Panel (Always Visible) -->
+    <!-- Metrics Panel -->
     <section class="metrics-grid">
       <div class="metric-card">
-        <div class="val" id="tokenCount">0</div>
+        <div class="val" id="tokenCount">—</div>
         <div class="lbl">TOKENS ESTIMATED</div>
       </div>
       <div class="metric-card">
-        <div class="val text-emerald" id="charCount">0 B</div>
+        <div class="val text-emerald" id="charCount">—</div>
         <div class="lbl">OPTIMIZED SIZE</div>
       </div>
       <div class="metric-card">
-        <div class="val text-orange" id="reductionRatio">0%</div>
+        <div class="val text-orange" id="reductionRatio">—</div>
         <div class="lbl">REDUCTION RATE</div>
       </div>
     </section>
 
-    <!-- MAIN DASHBOARD CONTENT (Unified, Simple Layout) -->
+    <!-- Workflow Setup -->
     <section class="card workflow-card">
       <div class="workflow-header">
         <span class="workflow-title">WORKFLOW SETUP</span>
         <span class="workflow-step">Step 1 of 1</span>
       </div>
 
-      <!-- Step 1: Format selection -->
+      <!-- Step 1: Format -->
       <div class="step-item">
         <div class="step-num">01</div>
         <div class="step-content">
@@ -86,7 +86,7 @@
         </div>
       </div>
 
-      <!-- Step 2: Scope selection -->
+      <!-- Step 2: Scope -->
       <div class="step-item">
         <div class="step-num">02</div>
         <div class="step-content">
@@ -115,7 +115,7 @@
       </div>
     </section>
 
-    <!-- COLLAPSIBLE ADVANCED SETTINGS (Keeps UI Simple and Clean) -->
+    <!-- Collapsible Advanced Options -->
     <details class="advanced-details">
       <summary class="advanced-summary">
         <span>⚙ Advanced Options (AI Optimizers)</span>
@@ -133,109 +133,60 @@
 
         <div class="divider-line"></div>
 
-        <!-- Fine-tuned toggles -->
         <div class="advanced-sub-title">Fine-Tuned Optimization Checks</div>
         <div class="toggle-grid">
           <label class="toggle-row">
-            <div>
-              <div class="toggle-label">Remove styles</div>
-              <div class="toggle-help">Drop styles & sheets</div>
-            </div>
+            <div><div class="toggle-label">Remove styles</div><div class="toggle-help">Drop styles &amp; sheets</div></div>
             <span class="switch"><input type="checkbox" id="removeStyles" checked><span class="slider"></span></span>
           </label>
-
           <label class="toggle-row">
-            <div>
-              <div class="toggle-label">Remove SVG</div>
-              <div class="toggle-help">Drop heavy vector codes</div>
-            </div>
+            <div><div class="toggle-label">Remove SVG</div><div class="toggle-help">Drop heavy vector codes</div></div>
             <span class="switch"><input type="checkbox" id="removeSvg" checked><span class="slider"></span></span>
           </label>
-
           <label class="toggle-row">
-            <div>
-              <div class="toggle-label">Remove canvas</div>
-              <div class="toggle-help">Ignore graphics frames</div>
-            </div>
+            <div><div class="toggle-label">Remove canvas</div><div class="toggle-help">Ignore graphics frames</div></div>
             <span class="switch"><input type="checkbox" id="removeCanvas" checked><span class="slider"></span></span>
           </label>
-
           <label class="toggle-row">
-            <div>
-              <div class="toggle-label">Remove iframes</div>
-              <div class="toggle-help">Skip embedded frames</div>
-            </div>
+            <div><div class="toggle-label">Remove iframes</div><div class="toggle-help">Skip embedded frames</div></div>
             <span class="switch"><input type="checkbox" id="removeIframes"><span class="slider"></span></span>
           </label>
-
           <label class="toggle-row">
-            <div>
-              <div class="toggle-label">Remove hidden</div>
-              <div class="toggle-help">Skip invisible tags</div>
-            </div>
+            <div><div class="toggle-label">Remove hidden</div><div class="toggle-help">Skip invisible tags</div></div>
             <span class="switch"><input type="checkbox" id="removeHidden"><span class="slider"></span></span>
           </label>
-
           <label class="toggle-row">
-            <div>
-              <div class="toggle-label">Strip tracking attrs</div>
-              <div class="toggle-help">Cuts off tracking elements</div>
-            </div>
+            <div><div class="toggle-label">Strip tracking attrs</div><div class="toggle-help">Cuts off tracking elements</div></div>
             <span class="switch"><input type="checkbox" id="stripTrackingAttributes" checked><span class="slider"></span></span>
           </label>
-
           <label class="toggle-row">
-            <div>
-              <div class="toggle-label">Keep form values</div>
-              <div class="toggle-help">Preserve current inputs</div>
-            </div>
+            <div><div class="toggle-label">Keep form values</div><div class="toggle-help">Preserve current inputs</div></div>
             <span class="switch"><input type="checkbox" id="keepFormValues" checked><span class="slider"></span></span>
           </label>
-
           <label class="toggle-row">
-            <div>
-              <div class="toggle-label">Minify whitespace</div>
-              <div class="toggle-help">Strip empty lines and spaces</div>
-            </div>
+            <div><div class="toggle-label">Minify whitespace</div><div class="toggle-help">Strip empty lines and spaces</div></div>
             <span class="switch"><input type="checkbox" id="minifyWhitespace"><span class="slider"></span></span>
           </label>
-
           <label class="toggle-row">
-            <div>
-              <div class="toggle-label">Preserve links</div>
-              <div class="toggle-help">Keep href/src links</div>
-            </div>
+            <div><div class="toggle-label">Preserve links</div><div class="toggle-help">Keep href/src links</div></div>
             <span class="switch"><input type="checkbox" id="preserveLinks" checked><span class="slider"></span></span>
           </label>
-
           <label class="toggle-row">
-            <div>
-              <div class="toggle-label">Add metadata</div>
-              <div class="toggle-help">Include stats headers</div>
-            </div>
+            <div><div class="toggle-label">Add metadata</div><div class="toggle-help">Include stats headers</div></div>
             <span class="switch"><input type="checkbox" id="includeDomMetaComment" checked><span class="slider"></span></span>
           </label>
-
           <label class="toggle-row highlight">
-            <div>
-              <div class="toggle-label">Strip classes & IDs</div>
-              <div class="toggle-help">Remove class/id attributes</div>
-            </div>
+            <div><div class="toggle-label">Strip classes &amp; IDs</div><div class="toggle-help">Remove class/id attributes</div></div>
             <span class="switch"><input type="checkbox" id="stripClassesAndIds"><span class="slider"></span></span>
           </label>
-
           <label class="toggle-row highlight">
-            <div>
-              <div class="toggle-label">Remove comments</div>
-              <div class="toggle-help">Strip HTML comment codes</div>
-            </div>
+            <div><div class="toggle-label">Remove comments</div><div class="toggle-help">Strip HTML comment codes</div></div>
             <span class="switch"><input type="checkbox" id="removeComments" checked><span class="slider"></span></span>
           </label>
         </div>
 
         <div class="divider-line"></div>
 
-        <!-- AI wrapper details -->
         <div class="advanced-sub-title">AI Prompt Wrapper Configuration</div>
         <label class="toggle-row prompt-enable">
           <div>
@@ -255,7 +206,6 @@
               <option value="custom">Custom Template...</option>
             </select>
           </div>
-
           <div class="form-group">
             <label for="promptTextarea" class="form-label">Prompt Editor</label>
             <div class="textarea-container">
@@ -267,14 +217,16 @@
       </div>
     </details>
 
-    <!-- Primary Action Buttons (Cyan primary, gold secondary, and Visual Selector) -->
+    <!-- Primary Action Buttons with Loading Spinners -->
     <section class="action-panel">
       <button id="copyBtn" class="primary-btn-cyan" type="button">
-        <span>↗ Extract & Copy</span>
+        <span class="btn-spinner" id="copySpinner"></span>
+        <span class="btn-label">↗ Extract &amp; Copy</span>
       </button>
       <div class="secondary-actions-row">
         <button id="downloadBtn" class="secondary-btn-gold" type="button">
-          <span>✧ Extract & Save</span>
+          <span class="btn-spinner btn-spinner-gold" id="downloadSpinner"></span>
+          <span class="btn-label">✧ Extract &amp; Save</span>
         </button>
         <button id="visualSelectBtn" class="secondary-btn-gold" type="button">
           <span>🎯 Visual Selector</span>
@@ -282,12 +234,28 @@
       </div>
     </section>
 
+    <!-- DOM Content Preview Panel (appears after extraction) -->
+    <section class="preview-panel" id="previewSection" style="display:none;">
+      <div class="preview-header">
+        <div class="preview-title-row">
+          <span class="preview-pulse"></span>
+          <span class="preview-label">CONTENT PREVIEW</span>
+        </div>
+        <span class="preview-meta" id="previewMeta"></span>
+        <div class="preview-btns">
+          <button id="copyPreviewBtn" class="preview-action-btn preview-copy" type="button">📋 Copy All</button>
+          <button id="closePreviewBtn" class="preview-action-btn preview-close" type="button">✕</button>
+        </div>
+      </div>
+      <pre id="previewContent" class="preview-content"></pre>
+    </section>
+
     <!-- Shortcut behavior indicator -->
     <section class="shortcut-mode-banner">
       <span>Shortcut action (Ctrl + Shift + E) &mdash; </span>
       <span class="shortcut-action-indicator" id="shortcutModeLabel">Download file</span>
     </section>
-    
+
     <div class="shortcut-mode-row">
       <label class="mini-option active" data-shortcut-card="download">
         <input type="radio" name="shortcutAction" value="download" checked>
@@ -299,17 +267,20 @@
       </label>
     </div>
 
-    <!-- Info / Safe Mode Warn Card -->
+    <!-- Safe Mode Info -->
     <section class="card warning-info-box">
       <span class="warning-title">Safe mode:</span>
       <span class="warning-text">Browser-protected pages (like chrome://) are blocked by Chrome security.</span>
     </section>
 
-    <!-- Activity history listing (Simple at bottom) -->
+    <!-- History Section -->
     <section class="card workflow-card">
       <div class="workflow-header">
         <span class="workflow-title">RECENT EXTRACTIONS HISTORY</span>
-        <span class="workflow-step" id="historyCount">Local view (copies: <span id="copyCount">0</span> | downloads: <span id="downloadCount">0</span>)</span>
+        <div class="history-header-actions">
+          <span class="workflow-step">copies: <span id="copyCount">0</span> | dl: <span id="downloadCount">0</span></span>
+          <button id="clearHistoryBtn" class="ghost-btn ghost-btn-danger" type="button" title="Clear all history">✕ Clear All</button>
+        </div>
       </div>
       <div class="history-list" id="historyList">
         <p class="micro-copy text-center py-2">No recent extractions in history.</p>
@@ -319,14 +290,14 @@
       </div>
     </section>
 
-    <!-- System Console status (Clean display) -->
+    <!-- Console Status -->
     <section class="status-console-card">
       <div class="console-title">CONSOLE STATUS LOG</div>
       <p id="status" class="status">System idle. Ready to extract DOM.</p>
     </section>
 
   </main>
-  
+
   <script src="popup.js"></script>
 </body>
 </html>

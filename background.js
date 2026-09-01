@@ -310,7 +310,7 @@ async function appendToLocalHistory(url, scope, format, text) {
     };
 
     list.unshift(newItem);
-    if (list.length > 5) list.pop();
+    if (list.length > 10) list.pop();
 
     await chrome.storage.local.set({ history: list });
   } catch (e) {
@@ -341,22 +341,20 @@ async function incrementCounter(key) {
 }
 
 async function ensureExtractorReady(tabId) {
+  // Always try to inject — content.js IIFE guard handles duplicate-injection safely
+  try {
+    await chrome.scripting.insertCSS({ target: { tabId }, files: ['inject.css'] }).catch(() => {});
+    await chrome.scripting.executeScript({ target: { tabId }, files: ['content.js'] });
+  } catch {
+    // Injection may fail on protected pages — check if already present
+  }
+
   try {
     const [{ result: ready }] = await chrome.scripting.executeScript({
       target: { tabId },
       func: () => Boolean(window.__DOM_HARVEST__?.extract)
     });
-    if (ready) return true;
-  } catch {}
-
-  try {
-    await chrome.scripting.insertCSS({ target: { tabId }, files: ['inject.css'] }).catch(() => {});
-    await chrome.scripting.executeScript({ target: { tabId }, files: ['content.js'] });
-    const [{ result: readyAfter }] = await chrome.scripting.executeScript({
-      target: { tabId },
-      func: () => Boolean(window.__DOM_HARVEST__?.extract)
-    });
-    return Boolean(readyAfter);
+    return Boolean(ready);
   } catch {
     return false;
   }
@@ -369,15 +367,23 @@ async function runExtraction(tabId, payload) {
       return { ok: false, error: 'Extractor could not be attached to this tab. Reload the page once and try again.' };
     }
 
-    const [{ result }] = await chrome.scripting.executeScript({
+    const scriptResults = await chrome.scripting.executeScript({
       target: { tabId },
       func: async (request) => {
-        if (!window.__DOM_HARVEST__?.extract) return { ok: false, error: 'Extractor not available on this page.' };
-        return await window.__DOM_HARVEST__.extract(request);
+        try {
+          if (!window.__DOM_HARVEST__?.extract) return { ok: false, error: 'Extractor not available on this page.' };
+          const result = await window.__DOM_HARVEST__.extract(request);
+          return result || { ok: false, error: 'Extraction returned empty result.' };
+        } catch (err) {
+          return { ok: false, error: err?.message || 'Extraction threw an error.' };
+        }
       },
       args: [payload]
     });
-    return result || { ok: false, error: 'Unknown extraction error.' };
+
+    const result = scriptResults?.[0]?.result;
+    if (!result) return { ok: false, error: 'No result from extraction script. Try reloading the page.' };
+    return result;
   } catch (error) {
     const message = error?.message || 'Failed to run extraction.';
     if (message.includes('Cannot access') || message.includes('chrome://') || message.includes('edge://') || message.includes('about:') || message.includes('Missing host permission')) {
@@ -476,6 +482,16 @@ async function showCustomToast(tabId, payload) {
 }
 
 async function downloadFile(text, filename, mime) {
-  const url = `data:${mime},` + encodeURIComponent(text);
-  await chrome.downloads.download({ url, filename, saveAs: true });
+  // Use Blob URL instead of data: URL — data: URLs have ~2MB browser limit
+  // which silently produces blank/empty downloads for large DOMs
+  const blob = new Blob([text], { type: mime });
+  const url = URL.createObjectURL(blob);
+  try {
+    await chrome.downloads.download({ url, filename, saveAs: true });
+    // Revoke after a short delay to allow download to start
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+  } catch (err) {
+    URL.revokeObjectURL(url);
+    throw err;
+  }
 }
