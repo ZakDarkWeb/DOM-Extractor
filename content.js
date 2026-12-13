@@ -1,14 +1,8 @@
+/* Made by Basit · © Basit */
 (() => {
-  // Always re-register if already loaded as V4 — this ensures content.js
-  // re-injected via chrome.scripting.executeScript properly resets state
-  // (lastRightClickedElement, listeners, etc.) without stale closures.
+  // Prevent duplicate listeners/state if content.js is already active on this page
   if (window.__DOM_HARVEST__?._isV4) {
-    // Previous V4 already running — just update the reference below
-    // Do NOT return early: allow re-initialization to refresh listeners
-    window.__DOM_HARVEST__ = null;
-  } else if (window.__DOM_HARVEST__) {
-    // Override old version
-    window.__DOM_HARVEST__ = null;
+    return;
   }
 
   let lastRightClickedElement = null;
@@ -137,7 +131,7 @@
       if (options.stripTrackingAttributes && isTrackingAttribute(lowerName)) continue;
       if (lowerName === 'style' && options.removeStyles) continue;
       if ((lowerName === 'src' || lowerName === 'href') && !options.preserveLinks) continue;
-      if ((lowerName === 'src' || lowerName === 'href' || lowerName === 'srcset') && value.startsWith('data:')) continue;
+      if ((lowerName === 'src' || lowerName === 'href' || lowerName === 'srcset') && value.trim().toLowerCase().startsWith('data:')) continue;
       if (options.stripClassesAndIds && (lowerName === 'class' || lowerName === 'id')) continue;
 
       if (lowerName.startsWith('data-') || lowerName.startsWith('aria-') || ALLOWED_ATTRS.has(lowerName)) {
@@ -515,6 +509,7 @@
 
   // --- Visual Selector Implementation ---
   function startVisualSelector() {
+    if (window !== window.top) return;
     if (isSelectorModeActive) return;
     isSelectorModeActive = true;
 
@@ -557,7 +552,8 @@
     document.addEventListener('click', handleSelectorClick, true);
     document.addEventListener('keydown', handleSelectorKeydown, true);
 
-    document.body.style.cursor = 'crosshair';
+    const cursorTarget = document.body || document.documentElement;
+    if (cursorTarget) cursorTarget.style.cursor = 'crosshair';
   }
 
   function stopVisualSelector() {
@@ -577,7 +573,8 @@
     document.removeEventListener('click', handleSelectorClick, true);
     document.removeEventListener('keydown', handleSelectorKeydown, true);
 
-    document.body.style.cursor = '';
+    const cursorTarget = document.body || document.documentElement;
+    if (cursorTarget) cursorTarget.style.cursor = '';
   }
 
   function handleSelectorHover(e) {
@@ -621,16 +618,16 @@
     e.stopPropagation();
     e.preventDefault();
 
-    const selected = lastHighlightedElement || e.target;
+    const selected = lastHighlightedElement || (e.target instanceof Element ? e.target : null);
     stopVisualSelector();
 
-    if (selected) {
+    if (selected && selected !== selectorTooltip && !selectorTooltip?.contains(selected)) {
       lastRightClickedElement = selected;
       // Trigger background runtime to process extraction
       chrome.runtime.sendMessage({
         type: 'visual-selected-extract',
         payload: { scope: 'element' }
-      });
+      }).catch(() => {});
     }
   }
 
@@ -666,9 +663,14 @@
           : serializeNode(target, request.options, stats);
       }
 
-      // Calculate sizes
-      const originalSize = new XMLSerializer().serializeToString(target).length;
+      // Calculate sizes safely (XMLSerializer can throw or be slow on malformed/huge DOMs)
       const cleanSize = rawContent.length;
+      let originalSize = cleanSize;
+      try {
+        originalSize = new XMLSerializer().serializeToString(target).length;
+      } catch {
+        originalSize = target.outerHTML?.length || cleanSize;
+      }
       const reduction = originalSize > 0 ? Math.max(0, Math.round((1 - cleanSize / originalSize) * 100)) : 0;
       const durationMs = Math.max(1, Math.round(performance.now() - startedAt));
 

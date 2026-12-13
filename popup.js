@@ -1,3 +1,4 @@
+/* Made by Basit · © Basit */
 const OPTION_IDS = [
   'removeStyles',
   'removeSvg',
@@ -437,7 +438,10 @@ function triggerEstimateUpdate() {
 }
 
 function getEstimateKey() {
-  return `${getSelectedFormat()}|${getSelectedScope()}|${JSON.stringify(getOptions())}`;
+  const promptEnabled = document.getElementById('promptWrapperEnabled')?.checked || false;
+  const promptPreset = document.getElementById('promptTemplateSelect')?.value || 'raw';
+  const promptText = document.getElementById('promptTextarea')?.value || '';
+  return `${getSelectedFormat()}|${getSelectedScope()}|${JSON.stringify(getOptions())}|${promptEnabled}|${promptPreset}|${promptText}`;
 }
 
 async function runEstimate() {
@@ -479,24 +483,29 @@ async function runEstimate() {
 async function saveToHistory(host, scope, format, size, text) {
   try {
     const { history } = await chrome.storage.local.get('history');
-    const list = history || [];
-    
+    const list = Array.isArray(history) ? history : [];
+
+    const MAX_HISTORY_TEXT = 400_000;
+    const storedText = text.length > MAX_HISTORY_TEXT
+      ? text.slice(0, MAX_HISTORY_TEXT) + '\n\n... [truncated in history to preserve storage quota]'
+      : text;
+
     const newItem = {
       id: Date.now().toString(),
       host,
       scope,
       format,
       size,
-      text,
+      text: storedText,
       timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
     };
 
     list.unshift(newItem);
-    if (list.length > 10) list.pop();
+    if (list.length > 10) list.length = 10;
 
     await chrome.storage.local.set({ history: list });
     renderHistory(list);
-  } catch (e) {
+  } catch {
     // ignore history failure
   }
 }
@@ -704,27 +713,14 @@ document.getElementById('promptTextarea').addEventListener('input', async () => 
 // Visual selector initiation
 document.getElementById('visualSelectBtn').addEventListener('click', async () => {
   try {
-    const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-    if (!tab?.id) {
-      setStatus('No active tab.', 'error');
-      return;
-    }
-
     setStatus('Initializing Visual Selector overlay...', 'neutral');
-
-    // Run popup extract to inject content script (in case it is not present)
-    const result = await chrome.runtime.sendMessage({
-      type: 'popup-extract',
-      payload: { scope: 'element', options: { ...getOptions(), format: 'html' } }
-    });
-
-    if (result) {
-      await chrome.tabs.sendMessage(tab.id, { type: 'start-visual-selector' });
-      window.close(); // Collapse popup
+    const res = await chrome.runtime.sendMessage({ type: 'start-visual-selector' });
+    if (res?.ok) {
+      window.close();
     } else {
-      setStatus('Protected page. Cannot inject scripts here.', 'error');
+      setStatus(res?.error || 'Protected page. Cannot inject scripts here.', 'error');
     }
-  } catch (err) {
+  } catch {
     setStatus('Protected page or browser system tab. Reload and try again.', 'error');
   }
 });

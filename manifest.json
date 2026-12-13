@@ -1,5 +1,6 @@
 {
   "manifest_version": 3,
+  "author": "Basit",
   "name": "DOM Harvest V4 Pro — AI-Ready DOM Extractor",
   "version": "4.0.0",
   "description": "Premium DOM & Markdown extraction with Visual Selector, Readability Article Mode, AI Prompt templates, Token cost estimator, and glassmorphic UI.",
@@ -9,7 +10,8 @@
     "contextMenus",
     "downloads",
     "storage",
-    "clipboardWrite"
+    "clipboardWrite",
+    "offscreen"
   ],
   "host_permissions": [
     "<all_urls>"
@@ -19,7 +21,7 @@
     "type": "module"
   },
   "action": {
-    "default_title": "DOM Harvest Universal Pro",
+    "default_title": "DOM Harvest Pro — AI DOM Extractor",
     "default_popup": "popup.html",
     "default_icon": {
       "16": "icons/icon16.png",
